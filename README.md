@@ -21,6 +21,10 @@ A Chrome extension that shows beat-reactive, kinetic lyrics for YouTube and YouT
 
 ## Use
 Play a song on youtube.com or music.youtube.com, then click the BeatLyrics icon on that tab.
+- **Space** or **K**: play or pause
+- **Left / Right**: back or forward 5 seconds
+- **Up / Down**: volume, **M**: mute
+- **N / P**: next or previous
 - **F** or double-click: full screen
 - **H**: hide or show controls (they also hide after 3 seconds)
 - **Sooner / Later**: fix lyric timing

@@ -1,0 +1,17 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import vm from 'node:vm'; import fs from 'node:fs';
+const g={};vm.createContext(g);vm.runInContext(fs.readFileSync(new URL('../controls.js',import.meta.url),'utf8'),g);
+const run=g.beatLyricsControl;
+const video=()=>({paused:true,currentTime:50,duration:100,volume:.5,muted:false,play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true}});
+const page=(buttons={},ad=false)=>({querySelector:s=>s==='.ad-showing'?(ad?{}:null):Object.entries(buttons).find(([k])=>s.includes(k))?.[1]??null});
+test('play/pause, seek and volume stay in range',()=>{const v=video(),d=page();
+ run('toggle',0,v,d);assert.equal(v.paused,false);run('toggle',0,v,d);assert.equal(v.paused,true);
+ run('seekBy',5,v,d);assert.equal(v.currentTime,55);run('seekBy',-500,v,d);assert.equal(v.currentTime,0);
+ run('seekTo',999,v,d);assert.equal(v.currentTime,100);
+ v.muted=true;run('volumeBy',.9,v,d);assert.equal(v.volume,1);assert.equal(v.muted,false);
+ run('volumeTo',-1,v,d);assert.equal(v.volume,0);run('mute',0,v,d);assert.equal(v.muted,true);});
+test('adverts cannot be seeked or skipped',()=>{const v=video();let n=0;const d=page({'next':{click(){n++}}},true);
+ run('seekBy',5,v,d);run('next',0,v,d);assert.equal(v.currentTime,50);assert.equal(n,0);});
+test('next clicks the site button; previous restarts when there is none',()=>{const v=video();let n=0;
+ run('next',0,v,page({'ytp-next-button':{style:{},click(){n++}}}));assert.equal(n,1);
+ run('previous',0,v,page({'ytp-prev-button':{style:{display:'none'},click(){n++}}}));assert.equal(n,1);assert.equal(v.currentTime,0);});

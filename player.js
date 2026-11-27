@@ -26,8 +26,22 @@ async function load(query) {
   status = lines ? '' : 'No synced lyrics found. Move the mouse and search by artist and song.';
 }
 
+const clock = n => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+const control = (action, value) => port?.postMessage({ type: 'control', action, value });
+let seeking = false;
+
+function showPlayback() {
+  $('toggle').textContent = state.playing ? '⏸' : '▶';
+  $('seek').max = state.duration || 1;
+  if (!seeking) { $('seek').value = state.time; $('elapsed').textContent = clock(state.time); }
+  $('total').textContent = clock(state.duration || 0);
+  $('mute').textContent = state.volume ? '🔊' : '🔇';
+  if (!$('volume').matches(':active')) $('volume').value = state.volume;
+}
+
 function onState(next) {
   state = next; received = performance.now();
+  showPlayback();
   const { reset, load: search } = track(next, received);
   if (reset) { request++; lines = null; status = 'Looking for lyrics…'; offset = 0; showOffset(); }
   if (!search) return;
@@ -95,10 +109,29 @@ const showOffset = () => { $('offset').textContent = `${offset > 0 ? '+' : ''}${
 
 addEventListener('mousemove', wake);
 addEventListener('keydown', e => {
-  if (e.target.matches('input') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.matches('input:not([type=range]), select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const command = {
+    ' ': ['toggle'], k: ['toggle'], m: ['mute'], n: ['next'], p: ['previous'],
+    arrowleft: ['seekBy', -5], arrowright: ['seekBy', 5], arrowup: ['volumeBy', 0.05], arrowdown: ['volumeBy', -0.05]
+  }[e.key.toLowerCase()];
+  if (command) {
+    e.preventDefault(); // stops a focused button or slider acting as well
+    if (!e.repeat || command[0].endsWith('By')) { control(...command); wake(); }
+    return;
+  }
   if (e.key.toLowerCase() === 'f') toggleFull();
   if (e.key.toLowerCase() === 'h') toggleHidden();
 });
+// A focused button would otherwise also react when Space is released.
+addEventListener('keyup', e => { if (e.key === ' ' && e.target.matches('button')) e.preventDefault(); });
+$('toggle').onclick = () => control('toggle');
+$('previous').onclick = () => control('previous');
+$('next-song').onclick = () => control('next');
+$('mute').onclick = () => control('mute');
+$('volume').oninput = e => control('volumeTo', Number(e.target.value));
+$('seek').oninput = e => { seeking = true; $('elapsed').textContent = clock(e.target.value); };
+$('seek').onchange = e => { seeking = false; control('seekTo', Number(e.target.value)); e.target.blur(); };
+$('volume').onchange = e => e.target.blur();
 $('full').onclick = toggleFull;
 $('hide').onclick = toggleHidden;
 $('stage').ondblclick = toggleFull;

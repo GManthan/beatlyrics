@@ -30,3 +30,8 @@ button, select, input { font: inherit; color: inherit; background: #23232f; bord
 button { cursor: pointer; }
 input { width: 130px; }
 #text[data-font="serif"] .line, #text[data-font="serif"] #next { font-family: "Elegant", "Nirmala UI", serif; letter-spacing: 0; }
+#transport { flex-basis: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; }
+#transport input[type=range] { padding: 0; border: 0; background: none; accent-color: #c3d6e6; }
+#seek { width: min(420px, 36vw); }
+#volume { width: 90px; }
+#elapsed, #total { font-variant-numeric: tabular-nums; color: #aaa; }

@@ -13,6 +13,7 @@ if (!window.__beatLyricsAlive?.()) {
     // The window asks for levels, so a hidden YouTube tab's slowed timers don't matter.
     port.onMessage.addListener(m => {
       if (m.type === 'tick') port.postMessage({ type: 'audio', ...ears.read(player()) });
+      if (m.type === 'control') { globalThis.beatLyricsControl(m.action, m.value, player(), document); send(); }
     });
     const send = () => {
       const video = player();
@@ -25,6 +26,7 @@ if (!window.__beatLyricsAlive?.()) {
         duration: Number.isFinite(video?.duration) ? video.duration : 0,
         time: video?.currentTime || 0,
         rate: video?.playbackRate || 1,
+        volume: video ? (video.muted ? 0 : video.volume) : 1,
         playing: !!video && !video.paused && !video.ended,
         ad: !!document.querySelector('.ad-showing')
       });

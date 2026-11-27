@@ -7,6 +7,11 @@
 <p id="message" role="status"></p>
 <div id="controls">
   <span id="song"></span>
+  <div id="transport">
+    <button id="previous" title="Previous">⏮</button><button id="toggle" title="Play or pause (Space)">▶</button><button id="next-song" title="Next">⏭</button>
+    <span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Position"><span id="total">0:00</span>
+    <button id="mute" title="Mute (M)">🔊</button><input id="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+  </div>
   <label>Effects <select id="intensity"><option value="off">Off</option><option value="soft" selected>Soft</option><option value="strong">Strong</option></select></label>
   <label>Background <select id="background"><option value="auto" selected>Auto mix</option><option value="smoke">Smoke trails</option><option value="ripples">Ripples</option><option value="waves">Waves</option><option value="pulse">Pulse</option><option value="breathe">Breathing</option></select></label>
   <label>Font <select id="font"><option value="cinematic" selected>Tall Cinematic</option><option value="serif">Elegant Serif</option></select></label>
