@@ -37,59 +37,36 @@ function onState(next) {
   load({ ...query, duration: next.duration });
 }
 
+let port, heard = 0, asked = 0, beat = false, level = 0, quiet = true, soundProblem = '';
+
+function onAudio(m, now) {
+  const low = bass.update(m.low, now);
+  heard = now; beat ||= low.beat; level = low.level; quiet = all.update(m.full, now).quiet;
+  soundProblem = m.problem || '';
+}
+
 function connect() {
-  const port = chrome.tabs.connect(tabId, { name: 'beatlyrics' });
-  port.onMessage.addListener(onState);
+  port = chrome.tabs.connect(tabId, { name: 'beatlyrics' });
+  port.onMessage.addListener(m => m.type === 'audio' ? onAudio(m, performance.now()) : onState(m));
   port.onDisconnect.addListener(() => {
     void chrome.runtime.lastError;
+    port = null;
     state = { ...state, playing: false };
     problem = 'Song tab disconnected. Click the extension icon on that tab again.';
   });
 }
 
-async function capture() {
-  const { id, error } = await chrome.runtime.sendMessage({ type: 'streamId', tabId });
-  if (error || !id) throw new Error(error || 'no stream');
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: id } }
-  });
-  // A larger buffer resists crackling and gaps when the computer is busy.
-  const audio = new AudioContext({ latencyHint: 'playback' });
-  const source = audio.createMediaStreamSource(stream);
-  source.connect(audio.destination); // capturing mutes the tab, so play it back
-  const low = new BiquadFilterNode(audio, { type: 'lowpass', frequency: 160 });
-  const high = new BiquadFilterNode(audio, { type: 'highpass', frequency: 40 });
-  bassNode = new AnalyserNode(audio, { fftSize: 1024 });
-  fullNode = new AnalyserNode(audio, { fftSize: 1024 });
-  source.connect(high).connect(low).connect(bassNode);
-  source.connect(fullNode);
-  const check = () => { $('enable').hidden = audio.state === 'running'; };
-  audio.onstatechange = check;
-  $('enable').onclick = () => audio.resume();
-  audio.resume().catch(() => {});
-  setTimeout(check, 500);
-  stream.getAudioTracks()[0].onended = () => { problem = 'Audio stopped. Click the extension icon on the song tab again.'; };
-}
-
-const samples = new Float32Array(1024);
-function loudness(node) {
-  if (!node) return 0;
-  node.getFloatTimeDomainData(samples);
-  let sum = 0;
-  for (const v of samples) sum += v * v;
-  return Math.min(1, Math.sqrt(sum / samples.length) * 2.5);
-}
-
 function frame(now) {
-  const low = bass.update(loudness(bassNode), now), whole = all.update(loudness(fullNode), now);
+  if (port && now - asked >= 30) { asked = now; port.postMessage({ type: 'tick' }); }
   const elapsed = state.playing ? (now - received) / 1000 * (state.rate || 1) : 0;
   const time = state.time + elapsed - offset;
   renderer.draw({
-    lines, index: lineAt(lines, time), time, beat: low.beat, level: low.level,
-    quiet: whole.quiet, playing: state.playing, ad: state.ad, intensity: $('intensity').value, scale,
+    lines, index: lineAt(lines, time), time, beat, level,
+    quiet: quiet || now - heard > 1000, playing: state.playing, ad: state.ad, intensity: $('intensity').value, scale,
     background: $('background').value, font: $('font').value
   }, now);
-  const text = problem || (state.ad ? 'Advert playing…' : status);
+  beat = false;
+  const text = problem || (state.ad ? 'Advert playing…' : status || soundProblem);
   if ($('message').textContent !== text) $('message').textContent = text;
   requestAnimationFrame(frame);
 }
@@ -141,4 +118,3 @@ wake();
 await Promise.allSettled(['Cine', 'Elegant'].flatMap(f => ['A', 'क'].map(c => document.fonts.load(`80px ${f}`, c))));
 requestAnimationFrame(frame);
 connect();
-capture().catch(err => { problem = `Could not hear the tab (${err.message}). Close this window and click the icon again.`; });

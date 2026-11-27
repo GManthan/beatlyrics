@@ -8,8 +8,14 @@ if (!window.__beatLyricsAlive?.()) {
   });
   chrome.runtime.onConnect.addListener(port => {
     if (port.name !== 'beatlyrics') return;
+    const player = () => document.querySelector('#movie_player video.html5-main-video') || document.querySelector('video');
+    const ears = globalThis.beatLyricsEars();
+    // The window asks for levels, so a hidden YouTube tab's slowed timers don't matter.
+    port.onMessage.addListener(m => {
+      if (m.type === 'tick') port.postMessage({ type: 'audio', ...ears.read(player()) });
+    });
     const send = () => {
-      const video = document.querySelector('video');
+      const video = player();
       const channel = document.querySelector('ytd-watch-metadata #channel-name a')?.textContent.trim();
       port.postMessage({
         type: 'state',
@@ -24,7 +30,7 @@ if (!window.__beatLyricsAlive?.()) {
       });
     };
     const timer = setInterval(send, 250);
-    port.onDisconnect.addListener(() => clearInterval(timer));
+    port.onDisconnect.addListener(() => { clearInterval(timer); ears.close(); });
     send();
   });
 }

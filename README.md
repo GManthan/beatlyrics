@@ -35,7 +35,7 @@ Light is drawn with WebGL and text with CSS 3D. Fonts: Bebas Neue, Teko, Playfai
 2. Seek, pause, and skip to the next song: the window follows.
 3. During an advert: calm screen.
 4. A song with no lyrics: colours follow the beat and search is offered.
-5. Sound keeps playing; closing the song tab shows a message.
+5. Sound plays exactly as without the extension; closing the song tab shows a message.
 
 ## Privacy
 Only the song title and artist go to lrclib.net. Audio is analysed on your laptop and not recorded.

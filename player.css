@@ -19,7 +19,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .word .face { position: relative; color: #ecebe6; text-shadow: 0 .04em .35em rgb(0 0 0 / .55); }
 .word.hero .face { color: hsl(var(--hue) 38% 82%); }
 #next { position: absolute; left: 6%; right: 6%; bottom: 9%; margin: 0; text-align: center; font: 400 clamp(14px, 2.4vw, 32px) "Cine", "Nirmala UI", sans-serif; color: rgb(255 255 255 / .32); letter-spacing: .04em; }
-#message, #controls, #enable { z-index: 2; }
+#message, #controls { z-index: 2; }
 #message { position: fixed; top: 16px; left: 0; right: 0; margin: 0; text-align: center; color: #aaa; pointer-events: none; }
 #controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 96vw; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(20,20,28,.85); transition: opacity .3s; }
 #controls.hidden { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
@@ -29,6 +29,4 @@ body.idle { cursor: none; }
 button, select, input { font: inherit; color: inherit; background: #23232f; border: 1px solid #383848; border-radius: 8px; padding: 5px 10px; }
 button { cursor: pointer; }
 input { width: 130px; }
-#enable { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); }
-#enable[hidden] { display: none; }
 #text[data-font="serif"] .line, #text[data-font="serif"] #next { font-family: "Elegant", "Nirmala UI", serif; letter-spacing: 0; }
