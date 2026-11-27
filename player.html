@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>BeatLyrics</title><link rel="stylesheet" href="player.css"></head>
+<body>
+<canvas id="stage"></canvas>
+<p id="message" role="status"></p>
+<button id="enable" hidden>Click to start audio</button>
+<div id="controls">
+  <span id="song"></span>
+  <label>Effects <select id="intensity"><option value="off">Off</option><option value="soft" selected>Soft</option><option value="strong">Strong</option></select></label>
+  <button id="smaller" title="Smaller text">A−</button><button id="bigger" title="Bigger text">A+</button>
+  <button id="earlier" title="Lyrics are late: show them sooner">Sooner</button><span id="offset">0.00s</span><button id="later" title="Lyrics are early: show them later">Later</button>
+  <button id="full">Full screen (F)</button><button id="hide">Hide (H)</button>
+  <form id="search"><input id="artist" placeholder="Artist"><input id="track" placeholder="Song" required><button>Search</button></form>
+</div>
+<script type="module" src="player.js"></script>
+</body>
+</html>

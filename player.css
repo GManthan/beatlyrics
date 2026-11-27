@@ -1,0 +1,14 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #07070b; color: #eee; font: 13px "Segoe UI", system-ui, sans-serif; }
+canvas { display: block; width: 100vw; height: 100vh; }
+#message { position: fixed; top: 16px; left: 0; right: 0; margin: 0; text-align: center; color: #aaa; pointer-events: none; }
+#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 96vw; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(20,20,28,.85); transition: opacity .3s; }
+#controls.hidden { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+body.idle { cursor: none; }
+#song { flex-basis: 100%; text-align: center; color: #999; }
+#search { display: flex; gap: 6px; }
+button, select, input { font: inherit; color: inherit; background: #23232f; border: 1px solid #383848; border-radius: 8px; padding: 5px 10px; }
+button { cursor: pointer; }
+input { width: 130px; }
+#enable { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); }
+#enable[hidden] { display: none; }
