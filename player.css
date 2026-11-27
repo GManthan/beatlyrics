@@ -1,10 +1,12 @@
-@font-face { font-family: "Beat"; src: url("fonts/poppins-latin-900.woff2") format("woff2"); font-weight: 900; unicode-range: U+0000-024F, U+2000-206F; }
-@font-face { font-family: "Beat"; src: url("fonts/poppins-devanagari-900.woff2") format("woff2"); font-weight: 900; unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+@font-face { font-family: "Cine"; src: url("fonts/bebas-neue-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-024F, U+2000-206F; }
+@font-face { font-family: "Cine"; src: url("fonts/teko-devanagari-600-normal.woff2") format("woff2"); unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
+@font-face { font-family: "Elegant"; src: url("fonts/playfair-display-latin-600-italic.woff2") format("woff2"); unicode-range: U+0000-024F, U+2000-206F; }
+@font-face { font-family: "Elegant"; src: url("fonts/tiro-devanagari-hindi-devanagari-400-normal.woff2") format("woff2"); unicode-range: U+0900-097F, U+200C-200D, U+25CC; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #07070b; color: #eee; font: 13px "Segoe UI", system-ui, sans-serif; }
 canvas { display: block; width: 100vw; height: 100vh; }
 #text { position: fixed; inset: 0; perspective: 1100px; pointer-events: none; --hue: 205; }
-.line { position: absolute; left: 50%; top: 45%; width: max-content; transform-style: preserve-3d; text-align: center; font: 900 80px/1.28 "Beat", "Nirmala UI", sans-serif; --o: 1; }
+.line { position: absolute; left: 50%; top: 45%; width: max-content; transform-style: preserve-3d; text-align: center; font: 400 80px/1.28 "Cine", "Nirmala UI", sans-serif; letter-spacing: .015em; --o: 1; }
 .row { display: flex; justify-content: center; gap: .28em; transform-style: preserve-3d; white-space: nowrap; }
 .word { position: relative; display: inline-block; transform-style: preserve-3d; --w: 0; }
 .word.hero { font-size: 1.35em; line-height: 1.22; }
@@ -16,7 +18,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .word .side { position: absolute; inset: 0; color: hsl(var(--hue) 22% var(--shade)); }
 .word .face { position: relative; color: #ecebe6; text-shadow: 0 .04em .35em rgb(0 0 0 / .55); }
 .word.hero .face { color: hsl(var(--hue) 38% 82%); }
-#next { position: absolute; left: 6%; right: 6%; bottom: 9%; margin: 0; text-align: center; font: 900 clamp(13px, 2.2vw, 30px) "Beat", "Nirmala UI", sans-serif; color: rgb(255 255 255 / .32); letter-spacing: .04em; }
+#next { position: absolute; left: 6%; right: 6%; bottom: 9%; margin: 0; text-align: center; font: 400 clamp(14px, 2.4vw, 32px) "Cine", "Nirmala UI", sans-serif; color: rgb(255 255 255 / .32); letter-spacing: .04em; }
 #message, #controls, #enable { z-index: 2; }
 #message { position: fixed; top: 16px; left: 0; right: 0; margin: 0; text-align: center; color: #aaa; pointer-events: none; }
 #controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 96vw; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(20,20,28,.85); transition: opacity .3s; }
@@ -29,3 +31,4 @@ button { cursor: pointer; }
 input { width: 130px; }
 #enable { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); }
 #enable[hidden] { display: none; }
+#text[data-font="serif"] .line, #text[data-font="serif"] #next { font-family: "Elegant", "Nirmala UI", serif; letter-spacing: 0; }

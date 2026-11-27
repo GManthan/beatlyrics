@@ -13,9 +13,9 @@ let offset = 0, scale = 1, bassNode, fullNode, status = 'Connecting to the song 
 try {
   const saved = JSON.parse(localStorage.getItem('beatlyrics') || '{}');
   scale = saved.scale || 1;
-  if (saved.intensity) $('intensity').value = saved.intensity;
+  for (const id of ['intensity', 'background', 'font']) if (saved[id]) $(id).value = saved[id];
 } catch {}
-const save = () => { try { localStorage.setItem('beatlyrics', JSON.stringify({ scale, intensity: $('intensity').value })); } catch {} };
+const save = () => { try { localStorage.setItem('beatlyrics', JSON.stringify({ scale, intensity: $('intensity').value, background: $('background').value, font: $('font').value })); } catch {} };
 
 async function load(query) {
   const mine = ++request;
@@ -53,7 +53,8 @@ async function capture() {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { mandatory: { chromeMediaSource: 'tab', chromeMediaSourceId: id } }
   });
-  const audio = new AudioContext();
+  // A larger buffer resists crackling and gaps when the computer is busy.
+  const audio = new AudioContext({ latencyHint: 'playback' });
   const source = audio.createMediaStreamSource(stream);
   source.connect(audio.destination); // capturing mutes the tab, so play it back
   const low = new BiquadFilterNode(audio, { type: 'lowpass', frequency: 160 });
@@ -85,7 +86,8 @@ function frame(now) {
   const time = state.time + elapsed - offset;
   renderer.draw({
     lines, index: lineAt(lines, time), time, beat: low.beat, level: low.level,
-    quiet: whole.quiet, playing: state.playing, ad: state.ad, intensity: $('intensity').value, scale
+    quiet: whole.quiet, playing: state.playing, ad: state.ad, intensity: $('intensity').value, scale,
+    background: $('background').value, font: $('font').value
   }, now);
   const text = problem || (state.ad ? 'Advert playing…' : status);
   if ($('message').textContent !== text) $('message').textContent = text;
@@ -123,7 +125,7 @@ addEventListener('keydown', e => {
 $('full').onclick = toggleFull;
 $('hide').onclick = toggleHidden;
 $('stage').ondblclick = toggleFull;
-$('intensity').onchange = e => { save(); e.target.blur(); };
+for (const id of ['intensity', 'background', 'font']) $(id).onchange = e => { save(); e.target.blur(); };
 $('bigger').onclick = () => { scale = Math.min(1.8, scale + 0.1); save(); };
 $('smaller').onclick = () => { scale = Math.max(0.5, scale - 0.1); save(); };
 $('earlier').onclick = () => { offset -= 0.25; showOffset(); };
@@ -136,7 +138,7 @@ $('search').onsubmit = e => {
 
 wake();
 // Wait for the bundled font so line widths are measured correctly.
-await Promise.allSettled([document.fonts.load('900 80px Beat', 'A'), document.fonts.load('900 80px Beat', 'क')]);
+await Promise.allSettled(['Cine', 'Elegant'].flatMap(f => ['A', 'क'].map(c => document.fonts.load(`80px ${f}`, c))));
 requestAnimationFrame(frame);
 connect();
 capture().catch(err => { problem = `Could not hear the tab (${err.message}). Close this window and click the icon again.`; });
