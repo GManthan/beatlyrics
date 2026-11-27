@@ -3,15 +3,19 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #07070b; color: #eee; font: 13px "Segoe UI", system-ui, sans-serif; }
 canvas { display: block; width: 100vw; height: 100vh; }
-#text { position: fixed; inset: 0; perspective: 1100px; pointer-events: none; --hue: 28; --glow: 0; }
-.line { position: absolute; left: 50%; top: 45%; width: max-content; transform-style: preserve-3d; text-align: center; font: 900 80px/1.2 "Beat", "Nirmala UI", sans-serif; text-transform: uppercase; --o: 1; }
+#text { position: fixed; inset: 0; perspective: 1100px; pointer-events: none; --hue: 205; }
+.line { position: absolute; left: 50%; top: 45%; width: max-content; transform-style: preserve-3d; text-align: center; font: 900 80px/1.28 "Beat", "Nirmala UI", sans-serif; --o: 1; }
 .row { display: flex; justify-content: center; gap: .28em; transform-style: preserve-3d; white-space: nowrap; }
 .word { position: relative; display: inline-block; transform-style: preserve-3d; --w: 0; }
-.word.hero { font-size: 1.6em; line-height: 1.15; }
+.word.hero { font-size: 1.35em; line-height: 1.22; }
+.line.left .row { justify-content: flex-start; }
+.line.right .row { justify-content: flex-end; }
+.line.stagger .row:nth-child(odd) { transform: translateX(-.45em); }
+.line.stagger .row:nth-child(even) { transform: translateX(.45em); }
 .word > span { display: block; opacity: calc(var(--o) * var(--w)); }
-.word .side { position: absolute; inset: 0; color: hsl(var(--hue) 70% var(--shade)); }
-.word .face { position: relative; color: #fff; text-shadow: 0 0 calc(.08em + var(--glow) * .35em) hsl(var(--hue) 95% 65% / .65); }
-.word.hero .face { color: hsl(var(--hue) 100% 86%); }
+.word .side { position: absolute; inset: 0; color: hsl(var(--hue) 22% var(--shade)); }
+.word .face { position: relative; color: #ecebe6; text-shadow: 0 .04em .35em rgb(0 0 0 / .55); }
+.word.hero .face { color: hsl(var(--hue) 38% 82%); }
 #next { position: absolute; left: 6%; right: 6%; bottom: 9%; margin: 0; text-align: center; font: 900 clamp(13px, 2.2vw, 30px) "Beat", "Nirmala UI", sans-serif; color: rgb(255 255 255 / .32); letter-spacing: .04em; }
 #message, #controls, #enable { z-index: 2; }
 #message { position: fixed; top: 16px; left: 0; right: 0; margin: 0; text-align: center; color: #aaa; pointer-events: none; }

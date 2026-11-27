@@ -1,8 +1,8 @@
 const VERTEX = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
 const FRAGMENT = `
 precision highp float;
-uniform vec2 res, sun;
-uniform float flow, glow, power, wash, wave;
+uniform vec2 res;
+uniform float flow, glow, power, wash, breath;
 uniform vec3 tint;
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p){
@@ -11,36 +11,46 @@ float noise(vec2 p){
 }
 float fbm(vec2 p){
   float v = 0.0, a = 0.5;
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p; a *= 0.5; }
   return v;
+}
+// Where a swimmer is at time t: slow wandering loops that reach across the screen.
+vec2 path(float n, float t){
+  float a = res.x / res.y;
+  return vec2(a * 0.43 * sin(t * (0.31 + 0.07 * n) + n * 2.4) + 0.07 * sin(t * 1.3 + n),
+              0.38 * sin(t * (0.43 - 0.05 * n) + n * 4.1) + 0.06 * cos(t * 1.1 + n * 2.0));
 }
 void main(){
   vec2 uv = (gl_FragCoord.xy - 0.5 * res) / res.y;
-  vec2 d = uv - sun * vec2(res.x / res.y, 1.0);
-  float r = length(d);
-  vec2 dir = d / max(r, 0.001);
-  // Domain-warped noise drifting away from the sun gives curling smoke.
-  vec2 q = d * 2.6 - dir * flow * 0.35;
-  vec2 warp = vec2(fbm(q + flow * 0.11), fbm(q + vec2(5.2, 1.3) - flow * 0.09));
-  float cloud = fbm(q + 3.6 * warp);
-  float wisps = pow(smoothstep(0.28, 0.82, cloud), 2.2) * 1.5;
-  // Thin curling filaments along the folds of the smoke.
-  wisps += pow(1.0 - abs(2.0 * fbm(q * 1.4 + 3.0 * warp.yx) - 1.0), 7.0) * 0.55;
-  float rays = pow(noise(dir * 7.0 + flow * 0.18) * noise(dir * 17.0 - flow * 0.12), 1.5);
-  // A soft round pressure wave on each beat, broken up by the smoke itself.
-  float ring = exp(-pow((r + (cloud - 0.5) * 0.35 - wave * 1.9) * 7.0, 2.0)) * (1.0 - wave);
-  float core = 0.018 / (r * r + 0.018);
-  float halo = exp(-r * (1.35 - glow * 0.4));
-  float light = core * (0.75 + glow * 0.7)
-    + wisps * halo * (1.15 + glow * 0.9 + wash * 0.6)
-    + rays * exp(-r * 2.4) * (0.2 + glow * 0.35) * (0.3 + cloud)
-    + ring * wisps * 0.8;
-  vec3 colour = tint * light + vec3(1.0, 0.96, 0.9) * pow(core, 2.2) * 0.8;
-  // Thin smoke far from the sun, lit near the edges.
-  float edge = smoothstep(0.35, 1.05, length(uv * vec2(res.y / res.x, 1.0) * 1.7));
-  colour += tint.brg * wisps * edge * (0.07 + wash * 0.2 + glow * 0.18);
-  colour = vec3(1.0) - exp(-colour * power * 1.25);
-  gl_FragColor = vec4(vec3(0.012, 0.012, 0.018) + colour + (hash(gl_FragCoord.xy) - 0.5) / 128.0, 1.0);
+  vec2 drift = vec2(fbm(uv * 3.2 + flow * 0.12), fbm(uv * 3.2 + vec2(5.2, 1.3) - flow * 0.1)) - 0.47;
+  vec2 fine = vec2(fbm(uv * 8.0 + drift * 3.0), fbm(uv * 8.0 - drift * 3.0 + 7.0)) - 0.47;
+  float swell = 0.85 + breath * 0.3 + glow * 0.5;
+  vec3 colour = vec3(0.0);
+  for (int i = 0; i < 3; i++) {
+    float n = float(i), smoke = 0.0, head = 0.0;
+    vec2 before = path(n, flow);
+    for (int j = 1; j <= 26; j++) {
+      float age = float(j) / 26.0;
+      vec2 point = path(n, flow - age * 4.2);
+      // The older the trail, the more the water has curled and spread it.
+      vec2 q = uv + drift * age * 0.42 + fine * age * 0.14;
+      vec2 ab = point - before, aq = q - before;
+      float h = clamp(dot(aq, ab) / max(dot(ab, ab), 1e-5), 0.0, 1.0);
+      float d = length(aq - ab * h);
+      float at = age - (1.0 - h) / 26.0;
+      float width = (0.008 + at * 0.065) * swell;
+      smoke = max(smoke, exp(-d * d / (width * width)) * pow(1.0 - at, 1.3));
+      before = point;
+    }
+    float strands = 0.35 + 1.3 * smoothstep(0.25, 0.8, fbm((uv + drift * 0.5) * 11.0 + n * 3.0 - flow * 0.2));
+    float r = length(uv - path(n, flow));
+    head = exp(-r * r / (0.0016 * swell * swell)) * (0.5 + glow);
+    vec3 shade = i == 0 ? tint : i == 1 ? mix(tint, tint.brg, 0.55) : mix(tint, tint.gbr, 0.35);
+    colour += shade * (smoke * strands * (0.55 + breath * 0.2 + glow * 0.5 + wash * 0.3) + head * 0.7);
+    colour += vec3(head * 0.35);
+  }
+  colour = vec3(1.0) - exp(-colour * power * 1.5);
+  gl_FragColor = vec4(vec3(0.012, 0.013, 0.02) + colour + (hash(gl_FragCoord.xy) - 0.5) / 128.0, 1.0);
 }`;
 
 export function createSmoke(canvas) {
@@ -60,7 +70,7 @@ export function createSmoke(canvas) {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(program, 'p');
     gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    uniform = Object.fromEntries(['res', 'sun', 'flow', 'glow', 'power', 'wash', 'wave', 'tint']
+    uniform = Object.fromEntries(['res', 'flow', 'glow', 'power', 'wash', 'breath', 'tint']
       .map(n => [n, gl.getUniformLocation(program, n)]));
   }
   setup();
@@ -74,8 +84,7 @@ export function createSmoke(canvas) {
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     gl.viewport(0, 0, W, H);
     gl.uniform2f(uniform.res, W, H);
-    gl.uniform2f(uniform.sun, ...v.sun);
-    for (const n of ['flow', 'glow', 'power', 'wash', 'wave']) gl.uniform1f(uniform[n], v[n]);
+    for (const n of ['flow', 'glow', 'power', 'wash', 'breath']) gl.uniform1f(uniform[n], v[n]);
     gl.uniform3f(uniform.tint, ...v.tint);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
