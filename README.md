@@ -15,6 +15,8 @@ Play a song on youtube.com or music.youtube.com, then click the BeatLyrics icon 
 
 Turn off other lyric extensions on the tab while testing. Keep the window visible; Chrome pauses drawing in minimised windows.
 
+Light is drawn with WebGL and text with CSS 3D. Font: Poppins (SIL Open Font License, see fonts/LICENSE.txt).
+
 ## Try these
 1. A video titled "... (Official Video) | Label": lyrics still found.
 2. Seek, pause, and skip to the next song: the window follows.

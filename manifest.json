@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BeatLyrics",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Kinetic, beat-reactive lyrics for YouTube in a pop-out window.",
   "minimum_chrome_version": "116",
   "permissions": ["tabCapture", "activeTab", "scripting", "storage"],

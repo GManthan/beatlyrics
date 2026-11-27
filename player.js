@@ -5,7 +5,7 @@ import { createSongTracker } from './lib/song.js';
 
 const $ = id => document.getElementById(id);
 const tabId = Number(new URLSearchParams(location.search).get('tab'));
-const renderer = createRenderer($('stage'));
+const renderer = createRenderer($('stage'), $('text'));
 const bass = createBeatDetector(), all = createBeatDetector(), track = createSongTracker();
 let state = { time: 0, playing: false }, received = 0, lines = null, request = 0;
 let offset = 0, scale = 1, bassNode, fullNode, status = 'Connecting to the song tab…', problem = '';
@@ -135,6 +135,8 @@ $('search').onsubmit = e => {
 };
 
 wake();
+// Wait for the bundled font so line widths are measured correctly.
+await Promise.allSettled([document.fonts.load('900 80px Beat', 'A'), document.fonts.load('900 80px Beat', 'क')]);
 requestAnimationFrame(frame);
 connect();
 capture().catch(err => { problem = `Could not hear the tab (${err.message}). Close this window and click the icon again.`; });

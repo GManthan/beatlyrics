@@ -1,120 +1,133 @@
-const FONT = '"Segoe UI", "Nirmala UI", system-ui, sans-serif';
+import { createSmoke } from './smoke.js';
+import { layoutRows, wordPose, VARIANTS } from './lib/layout.js';
 
-export function createRenderer(canvas) {
-  const c = canvas.getContext('2d');
-  let hue = 250, target = 250, changed = 0, pulse = 0, glow = 0, hit = 0, wash = 0, ripples = [], last = 0;
+const DEPTH = 12;
+const mix = (a, b, t) => a + (b - a) * t;
+const hsl = (h, s, l) => {
+  const f = n => { const k = (n + h / 30) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+  return [f(0), f(8), f(4)];
+};
 
-  function wrap(words, size, max) {
-    c.font = `800 ${size}px ${FONT}`;
-    const space = c.measureText(' ').width, rows = [[]];
-    let width = 0;
-    for (const w of words) {
-      const wd = c.measureText(w.text).width;
-      if (width && width + space + wd > max) { rows.push([]); width = 0; }
-      rows.at(-1).push({ ...w, width: wd, x: width ? width + space : 0 });
-      width += (width ? space : 0) + wd;
+export function createRenderer(canvas, stage) {
+  const smoke = createSmoke(canvas);
+  let hue = 28, target = 28, changed = 0, beats = 0, hit = 0, glow = 0, wash = 0, power = 0.3;
+  let flow = 0, waveAt = -1e9, last = 0, sunX = 0.34, current = null, leaving = null;
+  let next = null;
+
+  function makeWord(word) {
+    const el = document.createElement('span');
+    el.className = word.hero ? 'word hero' : 'word';
+    // Stacked copies behind the face give each word real thickness.
+    for (let d = DEPTH; d >= 0; d--) {
+      const layer = document.createElement('span');
+      layer.textContent = word.text;
+      layer.className = d ? 'side' : 'face';
+      if (d) {
+        layer.style.transform = `translateZ(${-d * 0.022}em)`;
+        layer.style.setProperty('--shade', `${34 - d * 2}%`);
+      }
+      el.append(layer);
     }
-    return rows;
+    return el;
   }
 
-  function side(text, y, size, W) {
-    if (!text) return;
-    c.font = `600 ${size}px ${FONT}`;
-    c.fillStyle = 'rgba(255,255,255,.25)';
-    c.textAlign = 'center';
-    c.fillText(text, W / 2, y, W * 0.85);
+  function build(line, index, scale) {
+    const el = document.createElement('div');
+    el.className = 'line';
+    const words = [];
+    for (const row of layoutRows(line.words)) {
+      const r = document.createElement('div');
+      r.className = 'row';
+      for (const word of row) {
+        const node = makeWord(word);
+        words.push({ node, start: word.start });
+        r.append(node);
+      }
+      el.append(r);
+    }
+    stage.append(el);
+    return { el, words, line, index, scale, W: 0, H: 0, fit: 1 };
+  }
+
+  function drop(item) { item?.el.remove(); }
+
+  function text(s, now, punch) {
+    const line = !s.ad && s.lines?.[s.index];
+    const shown = line && line.words.length && s.time < line.words.at(-1).start + 6 ? line : null;
+    if (current && (current.line !== shown || current.scale !== s.scale)) {
+      drop(leaving);
+      leaving = current.line !== shown ? { ...current, left: now } : (drop(current), null);
+      current = null;
+    }
+    if (shown && !current) current = build(shown, s.index, s.scale);
+
+    if (leaving) {
+      // The old line rushes past the camera.
+      const p = (now - leaving.left) / 420;
+      if (p >= 1) { drop(leaving); leaving = null; }
+      else {
+        leaving.el.style.transform = `translate(-50%,-50%) translateZ(${p * p * 700}px) rotateX(${p * 18}deg) scale(${leaving.fit})`;
+        leaving.el.style.setProperty('--o', (1 - p) ** 2);
+      }
+    }
+
+    if (current) {
+      const W = stage.clientWidth, H = stage.clientHeight;
+      if (current.W !== W || current.H !== H) {
+        current.W = W; current.H = H;
+        current.el.style.fontSize = `${Math.min(W / 13, H / 7.5) * (s.scale || 1)}px`;
+        current.fit = Math.min(1, W * 0.8 / current.el.offsetWidth, H * 0.56 / current.el.offsetHeight);
+      }
+      const variant = current.index % VARIANTS, side = current.index % 2 ? 1 : -1;
+      const age = Math.max(0, s.time - current.line.start);
+      // A slow camera orbit keeps the depth visible.
+      const ry = side * (16 - Math.min(age, 4) * 5) + Math.sin(now / 1900) * 5;
+      const rx = 7 + Math.sin(now / 2600) * 4;
+      current.el.style.transform = `translate(-50%,-50%) translateZ(${Math.min(age, 5) * 14 + punch * 70}px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${current.fit})`;
+      current.el.style.setProperty('--o', 1);
+      current.words.forEach((w, i) => {
+        const p = Math.max(0, Math.min(1, (s.time - w.start) / 0.45));
+        const q = wordPose(variant, p, i);
+        w.node.style.transform = `translate3d(${q.x}em,${q.y}em,${q.z}px) rotateX(${q.rx}deg) rotateY(${q.ry}deg) rotateZ(${q.rz}deg)`;
+        w.node.style.setProperty('--w', q.o);
+      });
+    }
+
+    const upcoming = (!s.ad && s.lines?.[s.index + 1]?.text) || '';
+    if (!next) { next = document.createElement('p'); next.id = 'next'; stage.append(next); }
+    if (next.textContent !== upcoming) next.textContent = upcoming;
   }
 
   return {
     draw(s, now) {
-      const dpr = devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
-      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
-        canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      }
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
       const dt = Math.min(100, now - last); last = now;
-      const k = { off: 0, soft: 0.55, strong: 1 }[s.intensity] ?? 0.55;
+      const k = { off: 0, soft: 0.65, strong: 1 }[s.intensity] ?? 0.65;
       const calm = !s.playing || s.ad || s.quiet;
       const line = s.lines?.[s.index];
-      const sung = line?.words.at(-1)?.start ?? 0;
-      const instrumental = !s.lines || !line || !line.words.length || s.time > sung + 6;
-      const showText = !s.ad && !!s.lines;
-
+      const instrumental = !line || !line.words.length || s.time > line.words.at(-1).start + 6;
       if (s.beat && !calm && k) {
         hit = 1;
-        ripples.push({ born: now });
-        if (now - changed >= 350) { target = (target + 47) % 360; changed = now; }
+        if (now - waveAt >= 350) waveAt = now;
+        // Warm sunlight under lyrics; colours move on the beat when there are none.
+        if (now - changed >= 350) { beats++; target = instrumental ? (target + 47) % 360 : 18 + (beats % 3) * 10; changed = now; }
       }
       // Brightness rises over about 90 ms instead of jumping.
       hit *= Math.exp(-dt / 260);
       glow += (hit - glow) * Math.min(1, dt / (hit > glow ? 90 : 40));
-      pulse = glow * glow;
-      // Colour eases toward its target, so it never snaps or strobes.
-      hue = (hue + (((target - hue + 540) % 360) - 180) * Math.min(1, dt / 250) + 360) % 360;
-      wash += ((!calm && instrumental ? 1 : 0) - wash) * Math.min(1, dt / 500);
-
-      c.fillStyle = '#07070b'; c.fillRect(0, 0, W, H);
-      const energy = calm ? 0 : k;
-
-      if (energy) {
-        const strength = energy * (0.06 + wash * (0.22 + glow * 0.18 + s.level * 0.15));
-        for (const [x, y, shift] of [[0.2, 0.3, 0], [0.8, 0.7, 120]]) {
-          const g = c.createRadialGradient(W * x, H * y, 0, W * x, H * y, Math.max(W, H) * 0.7);
-          g.addColorStop(0, `hsla(${(hue + shift) % 360},85%,50%,${strength})`);
-          g.addColorStop(1, 'hsla(0,0%,0%,0)');
-          c.fillStyle = g; c.fillRect(0, 0, W, H);
-        }
-        const edge = Math.min(W, H) * (0.12 + wash * 0.08);
-        const a = energy * (0.12 + glow * (0.45 + wash * 0.3));
-        for (const [x0, y0, x1, y1] of [[0, 0, 0, edge], [0, H, 0, H - edge], [0, 0, edge, 0], [W, 0, W - edge, 0]]) {
-          const g = c.createLinearGradient(x0, y0, x1, y1);
-          g.addColorStop(0, `hsla(${hue},95%,60%,${a})`);
-          g.addColorStop(1, `hsla(${hue},95%,60%,0)`);
-          c.fillStyle = g; c.fillRect(0, 0, W, H);
-        }
-      }
-
-      ripples = ripples.filter(r => now - r.born < 900);
-      if (energy) for (const r of ripples) {
-        // Rings start at the border and travel inward.
-        const p = (now - r.born) / 900, inset = p * Math.min(W, H) * (0.2 + wash * 0.2);
-        c.strokeStyle = `hsla(${hue},95%,70%,${(1 - p) * energy * (0.3 + wash * 0.35)})`;
-        c.lineWidth = 2 + (1 - p) * 4;
-        c.beginPath(); c.roundRect(inset, inset, W - inset * 2, H - inset * 2, 40 + inset / 2); c.stroke();
-      }
-
-      if (!showText) return;
-      c.textBaseline = 'middle';
-      const base = Math.min(W / 13, H / 8) * (s.scale || 1);
-      const words = line?.words ?? [];
-      let size = base, rows = wrap(words, size, W * 0.82);
-      while (size > 14 && (rows.length > 3 || rows.some(r => r.at(-1) && r.at(-1).x + r.at(-1).width > W * 0.86))) {
-        size *= 0.9; rows = wrap(words, size, W * 0.82);
-      }
-      const height = size * 1.22, block = Math.max(1, rows.length) * height;
-      side(s.lines[s.index - 1]?.text, H / 2 - block / 2 - base * 0.7, base * 0.42, W);
-      side(s.lines[s.index + 1]?.text, H / 2 + block / 2 + base * 0.7, base * 0.42, W);
-      if (!words.length) { side('♪', H / 2, base, W); return; }
-
-      c.save();
-      c.translate(W / 2, H / 2);
-      const zoom = 1 + pulse * 0.07 * energy;
-      c.scale(zoom, zoom);
-      c.font = `800 ${size}px ${FONT}`;
-      c.textAlign = 'left';
-      c.shadowColor = energy ? `hsla(${hue},95%,60%,.8)` : 'transparent';
-      c.shadowBlur = pulse * 30 * energy;
-      rows.forEach((row, i) => {
-        const width = row.at(-1).x + row.at(-1).width;
-        for (const w of row) {
-          const p = Math.max(0, Math.min(1, (s.time - w.start) / 0.28));
-          if (!p) continue;
-          const ease = 1 - (1 - p) ** 3;
-          c.fillStyle = `rgba(255,255,255,${ease})`;
-          c.fillText(w.text, w.x - width / 2, (i - (rows.length - 1) / 2) * height + (1 - ease) * size * 0.45);
-        }
+      hue = (hue + (((target - hue + 540) % 360) - 180) * Math.min(1, dt / 350) + 360) % 360;
+      wash = mix(wash, !calm && instrumental ? 1 : 0, Math.min(1, dt / 700));
+      power = mix(power, calm || !k ? 0.28 : 0.55 + k * 0.45, Math.min(1, dt / 600));
+      flow += dt / 1000 * (calm ? 0.25 : 0.7 + s.level * 1.6 * k);
+      // The sun sits off to the side behind lyrics and drifts to centre when there are none.
+      sunX = mix(sunX, instrumental ? 0 : 0.34, Math.min(1, dt / 1200));
+      smoke({
+        flow, wash: wash * k, power: k ? power : 0, glow: glow * k,
+        wave: Math.min(1, (now - waveAt) / 1100), tint: hsl(hue, 0.9, 0.58),
+        sun: [sunX, 0.2 - wash * 0.14]
       });
-      c.restore();
+      stage.style.setProperty('--hue', Math.round(hue));
+      stage.style.setProperty('--glow', (glow * k).toFixed(3));
+      text(s, now, glow * k);
     }
   };
 }
