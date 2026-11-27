@@ -1,9 +1,22 @@
 # BeatLyrics
 
+A Chrome extension that shows beat-reactive, kinetic lyrics for YouTube and YouTube Music in a pop-out window that can go full screen.
+
+**Created by [Manthan Gourshete](https://github.com/GManthan)** · [mantex.me](https://www.mantex.me)
+
+![BeatLyrics background styles and fonts, shown with test data](assets/preview.png)
+
+## Features
+- Synced lyrics from [LRCLIB](https://lrclib.net), with estimated word-by-word timing
+- 3D text with ten entrance animations, in two font styles with English and Hindi support
+- Beat-reactive backgrounds: smoke trails, ripples, waves, pulse, breathing and an auto mix
+- Full screen, hideable controls, timing adjustment and manual song search
+- Plain JavaScript, Web Audio, WebGL and CSS 3D, with no build step
+
 ## Install
-1. Unzip this folder somewhere you will keep it.
+1. Download this repository (**Code > Download ZIP**) and unzip it, or clone it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `beatlyrics` folder (the one with `manifest.json`).
+3. Click **Load unpacked** and choose the folder that contains `manifest.json`.
 4. Pin BeatLyrics from the puzzle-piece menu.
 
 ## Use
