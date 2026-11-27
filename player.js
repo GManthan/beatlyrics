@@ -1,12 +1,13 @@
 import { cleanTitle, fetchLyrics, lineAt } from './lib/lyrics.js';
 import { createBeatDetector } from './lib/beat.js';
 import { createRenderer } from './render.js';
+import { createSongTracker } from './lib/song.js';
 
 const $ = id => document.getElementById(id);
 const tabId = Number(new URLSearchParams(location.search).get('tab'));
 const renderer = createRenderer($('stage'));
-const bass = createBeatDetector(), all = createBeatDetector();
-let state = { time: 0, playing: false }, received = 0, lines = null, songKey = '', request = 0;
+const bass = createBeatDetector(), all = createBeatDetector(), track = createSongTracker();
+let state = { time: 0, playing: false }, received = 0, lines = null, request = 0;
 let offset = 0, scale = 1, bassNode, fullNode, status = 'Connecting to the song tab…', problem = '';
 
 try {
@@ -27,11 +28,9 @@ async function load(query) {
 
 function onState(next) {
   state = next; received = performance.now();
-  // Wait during adverts and until the length is known.
-  if (next.ad || !next.duration) return;
-  const key = `${next.title}|${next.artist}`;
-  if (key === songKey) return;
-  songKey = key; offset = 0; showOffset();
+  const { reset, load: search } = track(next, received);
+  if (reset) { request++; lines = null; status = 'Looking for lyrics…'; offset = 0; showOffset(); }
+  if (!search) return;
   const query = cleanTitle(next.title, next.artist, next.music);
   $('artist').value = query.artist; $('track').value = query.track;
   $('song').textContent = [query.track, query.artist].filter(Boolean).join(' · ');

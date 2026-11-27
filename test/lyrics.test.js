@@ -18,3 +18,13 @@ test('fetchLyrics',async()=>{
  const r=await fetchLyrics({artist:'a',track:'b',duration:100},async()=>({ok:true,json:async()=>data}));
  assert.equal(r[0].text,'near');
 });
+test('cleanTitle keeps real words',()=>{
+ for(const [i,o] of [['Lana Del Rey - Video Games','Video Games'],['Blur - Song 2 (Official Music Video)','Song 2'],['Elton John - Your Song','Your Song'],['Artist - Love Song','Love Song']])
+  assert.equal(cleanTitle(i,'x').track,o);
+ assert.equal(cleanTitle('Demo Song','A',true).track,'Demo Song');
+ assert.equal(cleanTitle('Adele - Hello Official Video','x').track,'Hello');
+ assert.equal(cleanTitle('Arijit - Kesariya Full Video Song','x').track,'Kesariya');
+});
+test('cleanTitle ft. in artist',()=>{
+ assert.deepEqual(cleanTitle('Diljit Dosanjh ft. Sia - Hass Hass (Official Video)','x'),{artist:'Diljit Dosanjh',track:'Hass Hass'});
+});

@@ -1,5 +1,7 @@
-if (!window.__beatLyrics) {
-  window.__beatLyrics = true;
+// After an extension reload the old copy is dead, so replace it rather than skip.
+if (!window.__beatLyricsAlive?.()) {
+  const runtime = chrome.runtime;
+  window.__beatLyricsAlive = () => !!runtime.id;
   let meta = null;
   addEventListener('message', e => {
     if (e.source === window && e.data && 'beatLyricsMeta' in e.data) meta = e.data.beatLyricsMeta;

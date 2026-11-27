@@ -2,7 +2,7 @@ const FONT = '"Segoe UI", "Nirmala UI", system-ui, sans-serif';
 
 export function createRenderer(canvas) {
   const c = canvas.getContext('2d');
-  let hue = 250, target = 250, changed = 0, pulse = 0, glow = 0, wash = 0, ripples = [], last = 0;
+  let hue = 250, target = 250, changed = 0, pulse = 0, glow = 0, hit = 0, wash = 0, ripples = [], last = 0;
 
   function wrap(words, size, max) {
     c.font = `800 ${size}px ${FONT}`;
@@ -41,11 +41,14 @@ export function createRenderer(canvas) {
       const showText = !s.ad && !!s.lines;
 
       if (s.beat && !calm && k) {
-        pulse = 1; glow = 1;
+        hit = 1;
         ripples.push({ born: now });
         if (now - changed >= 350) { target = (target + 47) % 360; changed = now; }
       }
-      pulse *= Math.exp(-dt / 130); glow *= Math.exp(-dt / 260);
+      // Brightness rises over about 90 ms instead of jumping.
+      hit *= Math.exp(-dt / 260);
+      glow += (hit - glow) * Math.min(1, dt / (hit > glow ? 90 : 40));
+      pulse = glow * glow;
       // Colour eases toward its target, so it never snaps or strobes.
       hue = (hue + (((target - hue + 540) % 360) - 180) * Math.min(1, dt / 250) + 360) % 360;
       wash += ((!calm && instrumental ? 1 : 0) - wash) * Math.min(1, dt / 500);
