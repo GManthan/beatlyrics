@@ -2,7 +2,7 @@
 
 A Chrome extension that shows beat-reactive, kinetic lyrics for YouTube and YouTube Music in a pop-out window that can go full screen.
 
-**Created by [Manthan Gourshete](https://github.com/GManthan)** · [mantex.me](https://www.mantex.me)
+**Created by [Manthan Gourshete](https://github.com/GManthan)**
 
 ![BeatLyrics background styles and fonts, shown with test data](assets/preview.png)
 
